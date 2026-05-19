@@ -1,0 +1,10 @@
+torch>=2.10.0
+torchvision>=0.25.0
+datasets
+lpips
+pytorch-msssim
+numpy
+pillow
+pyyaml
+matplotlib
+tqdm

@@ -1,0 +1,22 @@
+# data
+image_size: 128
+batch_size: 128
+num_workers: 4
+
+# model
+latent_channels: 16
+quant_levels: 64
+
+# training
+epochs: 50
+lr: 0.0002
+weight_decay: 0.00001
+lpips_weight: 1.0
+mse_weight: 1.0
+msssim_weight: 0.0
+early_stop_patience: 6
+seed: 42
+
+# files
+checkpoint: "checkpoints/model.pt"
+runs_dir: "runs"
