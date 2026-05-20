@@ -3,6 +3,8 @@ import glob
 import time
 import yaml
 import torch
+import cv2
+import numpy as np
 import gradio as gr
 import lpips
 import torchvision.transforms as T
@@ -36,11 +38,38 @@ def list_models():
     return [(os.path.basename(f), f) for f in files]
 
 
-# crop an image to a 128x128 face
-def preprocess(pil, size):
-    tf = T.Compose([T.Resize(size), T.CenterCrop(size), T.ToTensor()])
-    return tf(pil.convert("RGB"))
+# find face and crop a square around it
+_face_cascade = cv2.CascadeClassifier(
+    os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_default.xml"))
 
+def detect_face(pil):
+    gray = cv2.cvtColor(np.array(pil.convert("RGB")), cv2.COLOR_RGB2GRAY)
+    faces = _face_cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=5)
+    if len(faces) == 0:
+        return None
+
+    x, y, w, h = max(faces, key=lambda f: f[2] * f[3])
+    # add some margin
+    cx, cy = x + w / 2, y + h / 2
+    half = max(w, h) * 0.7
+    W, H = pil.size
+    left = max(0, int(cx - half))
+    top = max(0, int(cy - half))
+    right = min(W, int(cx + half))
+    bottom = min(H, int(cy + half))
+    return pil.crop((left, top, right, bottom))
+
+
+# crop to a face if there is one
+def preprocess(pil, size):
+    pil = pil.convert("RGB")
+    face = detect_face(pil)
+    if face is not None:
+        tf = T.Compose([T.Resize((size, size)), T.ToTensor()])
+        return tf(face)
+    # if no face found, use the image as it is
+    tf = T.Compose([T.Resize(size), T.CenterCrop(size), T.ToTensor()])
+    return tf(pil)
 
 # train new model
 def do_train(epochs, lr, batch_size, weight_decay, progress=gr.Progress()):
