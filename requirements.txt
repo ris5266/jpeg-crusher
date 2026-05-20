@@ -8,3 +8,4 @@ pillow
 pyyaml
 matplotlib
 tqdm
+gradio
